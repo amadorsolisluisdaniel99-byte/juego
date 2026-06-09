@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz: Control de Búsqueda en Programas Lógicos</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .container {
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px;
+    max-width: 720px;
+    width: 100%;
+    padding: 36px 40px;
+    color: #fff;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: #a78bfa;
+  }
+
+  .subtitle {
+    text-align: center;
+    font-size: 0.9rem;
+    color: #c4b5fd;
+    margin-bottom: 28px;
+  }
+
+  /* HUD */
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .hud-item {
+    background: rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hud-item span { font-weight: 700; font-size: 1rem; }
+
+  .hearts { color: #f87171; font-size: 1.1rem; }
+
+  /* Timer bar */
+  .timer-bar-wrap {
+    background: rgba(255,255,255,0.1);
+    border-radius: 99px;
+    height: 8px;
+    margin-bottom: 22px;
+    overflow: hidden;
+  }
+
+  .timer-bar {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #7c3aed, #a78bfa);
+    transition: width 1s linear, background 0.3s;
+  }
+
+  /* Question */
+  .question-meta {
+    font-size: 0.78rem;
+    color: #c4b5fd;
+    margin-bottom: 8px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .question-text {
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.5;
+    margin-bottom: 24px;
+    min-height: 56px;
+  }
+
+  /* Options */
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .option-btn {
+    background: rgba(255,255,255,0.07);
+    border: 1.5px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: #fff;
+    font-size: 0.9rem;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.2s, border-color 0.2s, transform 0.1s;
+    line-height: 1.4;
+  }
+
+  .option-btn:hover:not(:disabled) {
+    background: rgba(167,139,250,0.2);
+    border-color: #a78bfa;
+    transform: translateY(-2px);
+  }
+
+  .option-btn.correct {
+    background: rgba(52,211,153,0.25);
+    border-color: #34d399;
+    color: #d1fae5;
+  }
+
+  .option-btn.wrong {
+    background: rgba(248,113,113,0.25);
+    border-color: #f87171;
+    color: #fee2e2;
+  }
+
+  .option-btn:disabled { cursor: not-allowed; }
+
+  /* Feedback */
+  .feedback {
+    margin-top: 18px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    display: none;
+  }
+
+  .feedback.show { display: block; }
+  .feedback.correct-fb { background: rgba(52,211,153,0.15); border: 1px solid #34d399; color: #d1fae5; }
+  .feedback.wrong-fb   { background: rgba(248,113,113,0.15); border: 1px solid #f87171; color: #fee2e2; }
+
+  .feedback-icon { font-size: 1.1rem; margin-right: 6px; }
+
+  /* Next button */
+  .next-btn {
+    margin-top: 22px;
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #7c3aed, #a78bfa);
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: none;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+
+  .next-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .next-btn.show { display: block; }
+
+  /* Screens */
+  #start-screen, #end-screen { text-align: center; }
+
+  .start-icon { font-size: 4rem; margin-bottom: 16px; }
+
+  .start-info {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin: 24px 0 32px;
+    flex-wrap: wrap;
+  }
+
+  .info-pill {
+    background: rgba(167,139,250,0.15);
+    border: 1px solid #7c3aed;
+    border-radius: 99px;
+    padding: 8px 20px;
+    font-size: 0.85rem;
+    color: #c4b5fd;
+  }
+
+  .start-btn {
+    padding: 14px 48px;
+    background: linear-gradient(135deg, #7c3aed, #a78bfa);
+    border: none;
+    border-radius: 14px;
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+
+  .start-btn:hover { opacity: 0.9; transform: translateY(-2px); }
+
+  /* Results */
+  .result-score {
+    font-size: 3.5rem;
+    font-weight: 800;
+    color: #a78bfa;
+    margin: 16px 0 4px;
+  }
+
+  .result-label { color: #c4b5fd; font-size: 0.95rem; margin-bottom: 24px; }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin: 24px 0;
+  }
+
+  .stat-card {
+    background: rgba(255,255,255,0.07);
+    border-radius: 12px;
+    padding: 16px 10px;
+  }
+
+  .stat-card .val { font-size: 1.5rem; font-weight: 700; color: #a78bfa; }
+  .stat-card .lbl { font-size: 0.78rem; color: #c4b5fd; margin-top: 4px; }
+
+  .result-msg {
+    font-size: 0.95rem;
+    color: #c4b5fd;
+    margin-bottom: 28px;
+    line-height: 1.6;
+    background: rgba(255,255,255,0.05);
+    border-radius: 12px;
+    padding: 14px 18px;
+  }
+
+  .end-reason {
+    background: rgba(248,113,113,0.15);
+    border: 1px solid #f87171;
+    border-radius: 12px;
+    padding: 12px 18px;
+    color: #fecaca;
+    font-size: 0.88rem;
+    margin-bottom: 22px;
+    display: none;
+  }
+
+  .end-reason.show { display: block; }
+
+  @media (max-width: 500px) {
+    .options { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .container { padding: 24px 20px; }
+    h1 { font-size: 1.3rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- START SCREEN -->
+  <div id="start-screen">
+    <div class="start-icon">🧠</div>
+    <h1>Control de Búsqueda</h1>
+    <p class="subtitle">en Programas Lógicos</p>
+    <p style="color:#c4b5fd; font-size:0.92rem; line-height:1.6; margin-bottom:8px;">
+      Pon a prueba tus conocimientos sobre programación lógica, motores de inferencia,
+      backtracking, búsqueda en profundidad, resolución SLD y más.
+    </p>
+    <div class="start-info">
+      <div class="info-pill">⏱ 20 seg/pregunta</div>
+      <div class="info-pill">❤️ 3 vidas</div>
+      <div class="info-pill">📝 8 preguntas</div>
+    </div>
+    <button class="start-btn" onclick="startGame()">¡Empezar!</button>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div id="quiz-screen" style="display:none;">
+    <h1>Control de Búsqueda</h1>
+    <p class="subtitle">en Programas Lógicos</p>
+
+    <div class="hud">
+      <div class="hud-item">❤️ Vidas: <span id="lives-display">❤️❤️❤️</span></div>
+      <div class="hud-item">🏆 Puntos: <span id="score-display">0</span></div>
+      <div class="hud-item">⏱ Tiempo: <span id="time-display">20</span>s</div>
+    </div>
+
+    <div class="timer-bar-wrap">
+      <div class="timer-bar" id="timer-bar"></div>
+    </div>
+
+    <div class="question-meta" id="q-meta">Pregunta 1 de 8</div>
+    <div class="question-text" id="q-text"></div>
+
+    <div class="options" id="options-container"></div>
+
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">Siguiente pregunta →</button>
+  </div>
+
+  <!-- END SCREEN -->
+  <div id="end-screen" style="display:none;">
+    <div class="start-icon" id="end-icon">🎓</div>
+    <h1>¡Juego terminado!</h1>
+
+    <div class="end-reason" id="end-reason"></div>
+
+    <div class="result-score" id="final-score">0</div>
+    <div class="result-label">puntos obtenidos</div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="val" id="stat-correct">0</div>
+        <div class="lbl">Correctas</div>
+      </div>
+      <div class="stat-card">
+        <div class="val" id="stat-wrong">0</div>
+        <div class="lbl">Incorrectas</div>
+      </div>
+      <div class="stat-card">
+        <div class="val" id="stat-time">0s</div>
+        <div class="lbl">Tiempo total</div>
+      </div>
+    </div>
+
+    <div class="result-msg" id="result-msg"></div>
+
+    <button class="start-btn" onclick="restartGame()">🔄 Jugar de nuevo</button>
+  </div>
+
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    q: "¿Qué es la programación lógica?",
+    options: [
+      "Un paradigma donde los programas se escriben como secuencias de instrucciones imperativas",
+      "Un paradigma basado en hechos y reglas lógicas donde el motor infiere soluciones automáticamente",
+      "Un lenguaje de programación orientado a objetos basado en Java",
+      "Un sistema de tipos que verifica la corrección del código en tiempo de compilación"
+    ],
+    correct: 1,
+    feedback: {
+      ok: "✅ Correcto. La programación lógica (ej. Prolog) define el *qué* resolver mediante hechos y reglas; el motor de inferencia determina el *cómo* encontrar la solución automáticamente.",
+      fail: "❌ La programación lógica es un paradigma declarativo: el programador define hechos y reglas lógicas (ej. en Prolog), y el sistema infiere las respuestas sin instrucciones explícitas de control."
+    }
+  },
+  {
+    q: "¿Qué es un motor de inferencia en programación lógica?",
+    options: [
+      "Un compilador que traduce código Prolog a código máquina",
+      "Un optimizador de consultas SQL en bases de datos relacionales",
+      "El componente del sistema que aplica reglas lógicas para derivar nuevas conclusiones a partir de hechos",
+      "Una librería de funciones matemáticas para cálculo simbólico"
+    ],
+    correct: 2,
+    feedback: {
+      ok: "✅ Correcto. El motor de inferencia es el 'cerebro' del sistema: toma los hechos y reglas de la base de conocimiento y los usa para responder consultas derivando conclusiones nuevas.",
+      fail: "❌ El motor de inferencia es el componente central: aplica las reglas lógicas sobre la base de hechos para derivar (inferir) nuevas conclusiones y así responder consultas del usuario."
+    }
+  },
+  {
+    q: "¿Qué es el control de búsqueda en programación lógica?",
+    options: [
+      "El mecanismo que determina el orden en que se exploran las ramas del espacio de soluciones",
+      "Un protocolo de red para sincronizar bases de datos distribuidas",
+      "El proceso de compilar y optimizar el código fuente de un programa",
+      "La técnica de indexación de tablas en bases de datos relacionales"
+    ],
+    correct: 0,
+    feedback: {
+      ok: "✅ Correcto. El control de búsqueda define la estrategia para explorar el árbol de soluciones: en qué orden probar cláusulas, cuándo retroceder y cómo evitar ciclos infinitos.",
+      fail: "❌ El control de búsqueda determina el orden y la estrategia con que el motor de inferencia explora el espacio de soluciones (el árbol de derivación), incluyendo el manejo de retroceso."
+    }
+  },
+  {
+    q: "¿Qué es la búsqueda en profundidad (DFS) en el contexto de programas lógicos?",
+    options: [
+      "Explorar todos los nodos del mismo nivel antes de bajar al siguiente",
+      "Explorar la rama más prometedora usando heurísticas de costo mínimo",
+      "Explorar un camino completo en el árbol de derivación antes de retroceder y probar otra alternativa",
+      "Buscar en paralelo todas las ramas del árbol simultáneamente"
+    ],
+    correct: 2,
+    feedback: {
+      ok: "✅ Correcto. DFS profundiza por una rama hasta llegar a un hecho base o una falla, y solo entonces retrocede (backtracking) para probar la siguiente cláusula alternativa.",
+      fail: "❌ La búsqueda en profundidad explora exhaustivamente un camino hasta sus hojas antes de retroceder. Prolog usa DFS de izquierda a derecha por defecto, lo que puede causar ciclos en ciertas bases de conocimiento."
+    }
+  },
+  {
+    q: "¿Qué es el backtracking en programación lógica?",
+    options: [
+      "Una técnica para guardar automáticamente el estado del programa en disco",
+      "El proceso de deshacer unificaciones previas y explorar alternativas cuando una rama falla",
+      "Un método de optimización que elimina ramas sin explorarlas usando poda alfa-beta",
+      "La compilación hacia atrás desde el objetivo hasta los hechos base"
+    ],
+    correct: 1,
+    feedback: {
+      ok: "✅ Correcto. El backtracking es clave en Prolog: cuando una rama del árbol de búsqueda falla (ninguna cláusula unifica), el motor deshace las unificaciones realizadas y regresa al último punto de elección para probar la siguiente alternativa.",
+      fail: "❌ El backtracking (retroceso) es el mecanismo por el cual, ante un fallo, el motor deshace todas las unificaciones del camino actual y retrocede al último punto de decisión para probar otra cláusula."
+    }
+  },
+  {
+    q: "¿Qué es la resolución SLD (Selective Linear Definite clause resolution)?",
+    options: [
+      "Un algoritmo de búsqueda heurística que usa listas de diferencia para optimizar consultas",
+      "Un sistema de tipos para verificar la corrección de programas lógicos",
+      "Una estrategia de resolución usada por Prolog que selecciona el literal más a la izquierda del objetivo para unificar",
+      "Un método de indexación para acelerar la búsqueda en grandes bases de conocimiento"
+    ],
+    correct: 2,
+    feedback: {
+      ok: "✅ Correcto. La resolución SLD es el motor teórico de Prolog: en cada paso selecciona el literal situado más a la izquierda del objetivo actual y lo unifica con la cabeza de una cláusula, generando un nuevo objetivo.",
+      fail: "❌ La resolución SLD es la base teórica de Prolog. 'S' = selección del literal más a la izquierda, 'L' = resolución lineal (encadenamiento hacia atrás), 'D' = cláusulas definidas (hechos y reglas con una sola cabeza positiva)."
+    }
+  },
+  {
+    q: "¿Qué problema puede causar la búsqueda en profundidad sin límite de profundidad en Prolog?",
+    options: [
+      "Que el programa encuentre soluciones duplicadas en el árbol de búsqueda",
+      "Que el motor de inferencia consuma demasiada memoria RAM en búsqueda horizontal",
+      "Que el programa entre en un bucle infinito si la base de conocimiento contiene reglas recursivas circulares",
+      "Que las consultas negativas por fallo siempre devuelvan verdadero incorrectamente"
+    ],
+    correct: 2,
+    feedback: {
+      ok: "✅ Correcto. Si una regla es mutuamente recursiva o circular (ej. padre(X,Y) :- hijo(Y,X) e hijo(X,Y) :- padre(Y,X)), la búsqueda DFS puede ciclar infinitamente sin alcanzar un hecho base.",
+      fail: "❌ La DFS puede caer en ciclos infinitos con reglas recursivas circulares, ya que no detecta estados repetidos. Soluciones: reordenar cláusulas, usar tabling/memoización, o agregar un límite de profundidad (depth-bound)."
+    }
+  },
+  {
+    q: "¿Qué función cumple el operador de corte (!) en Prolog?",
+    options: [
+      "Forzar que el motor evalúe todas las soluciones posibles antes de devolver cualquier resultado",
+      "Eliminar del árbol de búsqueda los puntos de elección anteriores, impidiendo el backtracking hacia atrás del corte",
+      "Cambiar la búsqueda de profundidad a amplitud para la cláusula donde aparece",
+      "Declarar que una variable es global y puede ser usada fuera de su cláusula"
+    ],
+    correct: 1,
+    feedback: {
+      ok: "✅ Correcto. El corte (!) es un control de búsqueda explícito: cuando se alcanza, 'recorta' el árbol eliminando los puntos de elección creados desde la llamada a la cláusula actual, evitando backtracking innecesario y aumentando la eficiencia.",
+      fail: "❌ El corte (!) es un meta-predicado de control que, al ejecutarse, descarta todos los puntos de elección pendientes dentro de la cláusula actual. Esto impide el backtracking hacia esas alternativas y se usa para expresar determinismo o negación por fallo."
+    }
+  }
+];
+
+const TIME_PER_Q = 20;
+const MAX_LIVES = 3;
+const MAX_ERRORS = 3;
+
+let currentQ = 0;
+let score = 0;
+let lives = MAX_LIVES;
+let errors = 0;
+let answered = false;
+let timeLeft = TIME_PER_Q;
+let timerInterval = null;
+let startTime = null;
+let totalTimeUsed = 0;
+let correctCount = 0;
+let wrongCount = 0;
+let endReason = '';
+
+function startGame() {
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  currentQ = 0; score = 0; lives = MAX_LIVES; errors = 0;
+  correctCount = 0; wrongCount = 0; totalTimeUsed = 0; endReason = '';
+  startTime = Date.now();
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  timeLeft = TIME_PER_Q;
+  const q = QUESTIONS[currentQ];
+
+  document.getElementById('q-meta').textContent = `Pregunta ${currentQ + 1} de ${QUESTIONS.length}`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('score-display').textContent = score;
+  updateLivesDisplay();
+
+  const container = document.getElementById('options-container');
+  container.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt;
+    btn.onclick = () => selectAnswer(i);
+    container.appendChild(btn);
+  });
+
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('feedback').innerHTML = '';
+  document.getElementById('next-btn').className = 'next-btn';
+
+  updateTimerBar();
+  clearInterval(timerInterval);
+  timerInterval = setInterval(tick, 1000);
+}
+
+function tick() {
+  timeLeft--;
+  document.getElementById('time-display').textContent = timeLeft;
+  updateTimerBar();
+  if (timeLeft <= 0) {
+    clearInterval(timerInterval);
+    timeOut();
+  }
+}
+
+function updateTimerBar() {
+  const pct = (timeLeft / TIME_PER_Q) * 100;
+  const bar = document.getElementById('timer-bar');
+  bar.style.width = pct + '%';
+  if (pct > 50) bar.style.background = 'linear-gradient(90deg, #7c3aed, #a78bfa)';
+  else if (pct > 25) bar.style.background = 'linear-gradient(90deg, #d97706, #fbbf24)';
+  else bar.style.background = 'linear-gradient(90deg, #dc2626, #f87171)';
+  document.getElementById('time-display').textContent = timeLeft;
+}
+
+function timeOut() {
+  if (answered) return;
+  answered = true;
+  disableOptions();
+  lives--;
+  errors++;
+  wrongCount++;
+  updateLivesDisplay();
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback wrong-fb show';
+  fb.innerHTML = `<span class="feedback-icon">⏰</span> <strong>¡Tiempo agotado!</strong> ${QUESTIONS[currentQ].feedback.fail}`;
+
+  highlightCorrect();
+
+  if (errors >= MAX_ERRORS) {
+    endReason = `💔 Cometiste ${MAX_ERRORS} errores o se te acabó el tiempo en demasiadas preguntas.`;
+    setTimeout(endGame, 1800);
+  } else {
+    document.getElementById('next-btn').className = 'next-btn show';
+  }
+}
+
+function selectAnswer(index) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timerInterval);
+  totalTimeUsed += (TIME_PER_Q - timeLeft);
+
+  const q = QUESTIONS[currentQ];
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const fb = document.getElementById('feedback');
+
+  if (index === q.correct) {
+    btns[index].classList.add('correct');
+    correctCount++;
+    const bonus = Math.ceil(timeLeft * 5);
+    score += 100 + bonus;
+    document.getElementById('score-display').textContent = score;
+    fb.className = 'feedback correct-fb show';
+    fb.innerHTML = `<span class="feedback-icon">✅</span> <strong>¡Correcto! +${100 + bonus} pts</strong> (incluye ${bonus} pts de velocidad)<br>${q.feedback.ok}`;
+  } else {
+    btns[index].classList.add('wrong');
+    highlightCorrect();
+    lives--;
+    errors++;
+    wrongCount++;
+    updateLivesDisplay();
+    fb.className = 'feedback wrong-fb show';
+    fb.innerHTML = `<span class="feedback-icon">❌</span> <strong>Respuesta incorrecta.</strong><br>${q.feedback.fail}`;
+  }
+
+  if (errors >= MAX_ERRORS) {
+    endReason = `💔 Perdiste todas tus vidas al cometer ${MAX_ERRORS} errores.`;
+    setTimeout(endGame, 2000);
+  } else {
+    document.getElementById('next-btn').className = 'next-btn show';
+  }
+}
+
+function highlightCorrect() {
+  const btns = document.querySelectorAll('.option-btn');
+  btns[QUESTIONS[currentQ].correct].classList.add('correct');
+}
+
+function disableOptions() {
+  document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+}
+
+function updateLivesDisplay() {
+  const h = '❤️'.repeat(Math.max(lives, 0)) + '🖤'.repeat(Math.max(MAX_LIVES - lives, 0));
+  document.getElementById('lives-display').textContent = h;
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= QUESTIONS.length) {
+    endGame();
+  } else {
+    showQuestion();
+  }
+}
+
+function endGame() {
+  clearInterval(timerInterval);
+  document.getElementById('quiz-screen').style.display = 'none';
+  document.getElementById('end-screen').style.display = 'block';
+
+  const elapsed = Math.round((Date.now() - startTime) / 1000);
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('stat-correct').textContent = correctCount;
+  document.getElementById('stat-wrong').textContent = wrongCount;
+  document.getElementById('stat-time').textContent = elapsed + 's';
+
+  const reasonEl = document.getElementById('end-reason');
+  if (endReason) {
+    reasonEl.textContent = endReason;
+    reasonEl.className = 'end-reason show';
+    document.getElementById('end-icon').textContent = '💀';
+  } else {
+    reasonEl.className = 'end-reason';
+    document.getElementById('end-icon').textContent = score >= 600 ? '🏆' : '🎓';
+  }
+
+  const pct = Math.round((correctCount / QUESTIONS.length) * 100);
+  let msg = '';
+  if (score >= 700) msg = `🏆 ¡Excelente dominio del tema! Obtuviste ${pct}% de respuestas correctas. Tienes un sólido entendimiento del control de búsqueda en programación lógica.`;
+  else if (score >= 400) msg = `📚 Buen desempeño con ${pct}% de aciertos. Repasa los temas de backtracking, resolución SLD y el operador de corte para alcanzar la excelencia.`;
+  else msg = `📖 Obtuviste ${pct}% de aciertos. Te recomendamos revisar los fundamentos: motor de inferencia, búsqueda DFS y resolución SLD. ¡Inténtalo de nuevo!`;
+
+  document.getElementById('result-msg').textContent = msg;
+}
+
+function restartGame() {
+  document.getElementById('end-screen').style.display = 'none';
+  document.getElementById('start-screen').style.display = 'block';
+}
+</script>
+</body>
+</html>
